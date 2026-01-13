@@ -1,0 +1,816 @@
+{
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": []
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "code",
+      "execution_count": 1,
+      "metadata": {
+        "id": "m8jzoMo8lsWZ"
+      },
+      "outputs": [],
+      "source": [
+        "import pandas as pd\n",
+        "import numpy as np\n",
+        "import matplotlib.pyplot as plt"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "source": [
+        "Step 1: Load Data"
+      ],
+      "metadata": {
+        "id": "Tq53pFk-l1Vn"
+      }
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "sentiment_df = pd.read_csv(\"/content/fear_greed_index.csv\")\n",
+        "trades_df = pd.read_csv(\"/content/historical_data.csv\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "Gt4zQtLalzJ3",
+        "outputId": "a5b547c0-2003-4f51-ca31-0abce980b4f3"
+      },
+      "execution_count": 3,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/tmp/ipython-input-2406638005.py:2: DtypeWarning: Columns (14) have mixed types. Specify dtype option on import or set low_memory=False.\n",
+            "  trades_df = pd.read_csv(\"/content/historical_data.csv\")\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "source": [
+        "Step 2: Data Cleaning"
+      ],
+      "metadata": {
+        "id": "zoqAfIg9nQnP"
+      }
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "print(sentiment_df.columns)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "A6bZm2Iint-9",
+        "outputId": "df57d6c0-c198-4138-ccd3-356570f49664"
+      },
+      "execution_count": 5,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Index(['timestamp', 'value', 'classification', 'date'], dtype='object')\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "sentiment_df['date'] = pd.to_datetime(sentiment_df['date'])\n",
+        "sentiment_df['classification'] = sentiment_df['classification'].str.lower()\n"
+      ],
+      "metadata": {
+        "id": "hmP1oETInRpt"
+      },
+      "execution_count": 9,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "print(trades_df.columns)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "cYS-pR6Vo2mU",
+        "outputId": "4b7b2670-3c90-4d86-f0ef-1ec93823d54d"
+      },
+      "execution_count": 12,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Index(['Account', 'Coin', 'Execution Price', 'Size Tokens', 'Size USD', 'Side',\n",
+            "       'Timestamp IST', 'Start Position', 'Direction', 'Closed PnL',\n",
+            "       'Transaction Hash', 'Order ID', 'Crossed', 'Fee', 'Trade ID',\n",
+            "       'Timestamp'],\n",
+            "      dtype='object')\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "trades_df.columns = trades_df.columns.str.strip().str.lower().str.replace(\" \", \"_\")"
+      ],
+      "metadata": {
+        "id": "PPz5OT_yobcW"
+      },
+      "execution_count": 15,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "trades_df['timestamp'] = pd.to_datetime(trades_df['timestamp'], unit='ms')\n",
+        "trades_df['trade_date'] = trades_df['timestamp'].dt.date"
+      ],
+      "metadata": {
+        "id": "wB4VAs9lpgUs"
+      },
+      "execution_count": 16,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "sentiment_df.columns = sentiment_df.columns.str.strip().str.lower()\n",
+        "\n",
+        "sentiment_df['date'] = pd.to_datetime(sentiment_df['date'])\n",
+        "sentiment_df['date'] = sentiment_df['date'].dt.date\n",
+        "sentiment_df['classification'] = sentiment_df['classification'].str.lower()"
+      ],
+      "metadata": {
+        "id": "KmW17iFGpqZd"
+      },
+      "execution_count": 17,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "merged_df = trades_df.merge(\n",
+        "    sentiment_df,\n",
+        "    left_on='trade_date',\n",
+        "    right_on='date',\n",
+        "    how='left'\n",
+        ")"
+      ],
+      "metadata": {
+        "id": "AIOquvWLps9i"
+      },
+      "execution_count": 18,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "\n",
+        "merged_df[['trade_date', 'classification']].head()"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 206
+        },
+        "id": "POOebQhlpvWe",
+        "outputId": "d1606a60-5825-4225-b31f-637f45ee7364"
+      },
+      "execution_count": 22,
+      "outputs": [
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "   trade_date classification\n",
+              "0  1970-01-01            NaN\n",
+              "1  1970-01-01            NaN\n",
+              "2  1970-01-01            NaN\n",
+              "3  1970-01-01            NaN\n",
+              "4  1970-01-01            NaN"
+            ],
+            "text/html": [
+              "\n",
+              "  <div id=\"df-a3ab0c09-c56d-4847-aba3-2e62f79ca641\" class=\"colab-df-container\">\n",
+              "    <div>\n",
+              "<style scoped>\n",
+              "    .dataframe tbody tr th:only-of-type {\n",
+              "        vertical-align: middle;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe tbody tr th {\n",
+              "        vertical-align: top;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe thead th {\n",
+              "        text-align: right;\n",
+              "    }\n",
+              "</style>\n",
+              "<table border=\"1\" class=\"dataframe\">\n",
+              "  <thead>\n",
+              "    <tr style=\"text-align: right;\">\n",
+              "      <th></th>\n",
+              "      <th>trade_date</th>\n",
+              "      <th>classification</th>\n",
+              "    </tr>\n",
+              "  </thead>\n",
+              "  <tbody>\n",
+              "    <tr>\n",
+              "      <th>0</th>\n",
+              "      <td>1970-01-01</td>\n",
+              "      <td>NaN</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>1</th>\n",
+              "      <td>1970-01-01</td>\n",
+              "      <td>NaN</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>2</th>\n",
+              "      <td>1970-01-01</td>\n",
+              "      <td>NaN</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>3</th>\n",
+              "      <td>1970-01-01</td>\n",
+              "      <td>NaN</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>4</th>\n",
+              "      <td>1970-01-01</td>\n",
+              "      <td>NaN</td>\n",
+              "    </tr>\n",
+              "  </tbody>\n",
+              "</table>\n",
+              "</div>\n",
+              "    <div class=\"colab-df-buttons\">\n",
+              "\n",
+              "  <div class=\"colab-df-container\">\n",
+              "    <button class=\"colab-df-convert\" onclick=\"convertToInteractive('df-a3ab0c09-c56d-4847-aba3-2e62f79ca641')\"\n",
+              "            title=\"Convert this dataframe to an interactive table.\"\n",
+              "            style=\"display:none;\">\n",
+              "\n",
+              "  <svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24px\" viewBox=\"0 -960 960 960\">\n",
+              "    <path d=\"M120-120v-720h720v720H120Zm60-500h600v-160H180v160Zm220 220h160v-160H400v160Zm0 220h160v-160H400v160ZM180-400h160v-160H180v160Zm440 0h160v-160H620v160ZM180-180h160v-160H180v160Zm440 0h160v-160H620v160Z\"/>\n",
+              "  </svg>\n",
+              "    </button>\n",
+              "\n",
+              "  <style>\n",
+              "    .colab-df-container {\n",
+              "      display:flex;\n",
+              "      gap: 12px;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-convert {\n",
+              "      background-color: #E8F0FE;\n",
+              "      border: none;\n",
+              "      border-radius: 50%;\n",
+              "      cursor: pointer;\n",
+              "      display: none;\n",
+              "      fill: #1967D2;\n",
+              "      height: 32px;\n",
+              "      padding: 0 0 0 0;\n",
+              "      width: 32px;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-convert:hover {\n",
+              "      background-color: #E2EBFA;\n",
+              "      box-shadow: 0px 1px 2px rgba(60, 64, 67, 0.3), 0px 1px 3px 1px rgba(60, 64, 67, 0.15);\n",
+              "      fill: #174EA6;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-buttons div {\n",
+              "      margin-bottom: 4px;\n",
+              "    }\n",
+              "\n",
+              "    [theme=dark] .colab-df-convert {\n",
+              "      background-color: #3B4455;\n",
+              "      fill: #D2E3FC;\n",
+              "    }\n",
+              "\n",
+              "    [theme=dark] .colab-df-convert:hover {\n",
+              "      background-color: #434B5C;\n",
+              "      box-shadow: 0px 1px 3px 1px rgba(0, 0, 0, 0.15);\n",
+              "      filter: drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.3));\n",
+              "      fill: #FFFFFF;\n",
+              "    }\n",
+              "  </style>\n",
+              "\n",
+              "    <script>\n",
+              "      const buttonEl =\n",
+              "        document.querySelector('#df-a3ab0c09-c56d-4847-aba3-2e62f79ca641 button.colab-df-convert');\n",
+              "      buttonEl.style.display =\n",
+              "        google.colab.kernel.accessAllowed ? 'block' : 'none';\n",
+              "\n",
+              "      async function convertToInteractive(key) {\n",
+              "        const element = document.querySelector('#df-a3ab0c09-c56d-4847-aba3-2e62f79ca641');\n",
+              "        const dataTable =\n",
+              "          await google.colab.kernel.invokeFunction('convertToInteractive',\n",
+              "                                                    [key], {});\n",
+              "        if (!dataTable) return;\n",
+              "\n",
+              "        const docLinkHtml = 'Like what you see? Visit the ' +\n",
+              "          '<a target=\"_blank\" href=https://colab.research.google.com/notebooks/data_table.ipynb>data table notebook</a>'\n",
+              "          + ' to learn more about interactive tables.';\n",
+              "        element.innerHTML = '';\n",
+              "        dataTable['output_type'] = 'display_data';\n",
+              "        await google.colab.output.renderOutput(dataTable, element);\n",
+              "        const docLink = document.createElement('div');\n",
+              "        docLink.innerHTML = docLinkHtml;\n",
+              "        element.appendChild(docLink);\n",
+              "      }\n",
+              "    </script>\n",
+              "  </div>\n",
+              "\n",
+              "\n",
+              "    </div>\n",
+              "  </div>\n"
+            ],
+            "application/vnd.google.colaboratory.intrinsic+json": {
+              "type": "dataframe",
+              "repr_error": "Out of range float values are not JSON compliant: nan"
+            }
+          },
+          "metadata": {},
+          "execution_count": 22
+        }
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "source": [
+        "Step 4: Feature Engineering"
+      ],
+      "metadata": {
+        "id": "H8pi8WUvqRXg"
+      }
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "print(merged_df.columns)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "L6tZd0nRtvRx",
+        "outputId": "969b52ff-82ff-4a31-fda1-afe798181802"
+      },
+      "execution_count": 28,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Index(['account', 'coin', 'execution_price', 'size_tokens', 'size_usd', 'side',\n",
+            "       'timestamp_ist', 'start_position', 'direction', 'closed_pnl',\n",
+            "       'transaction_hash', 'order_id', 'crossed', 'fee', 'trade_id',\n",
+            "       'timestamp_x', 'trade_date', 'timestamp_y', 'value', 'classification',\n",
+            "       'date', 'profit_flag'],\n",
+            "      dtype='object')\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "trades_df.columns = (\n",
+        "    trades_df.columns\n",
+        "    .str.strip()\n",
+        "    .str.lower()\n",
+        "    .str.replace(\" \", \"_\")\n",
+        ")"
+      ],
+      "metadata": {
+        "id": "fc8vtw-TqSUR"
+      },
+      "execution_count": 26,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "merged_df['implied_leverage'] = merged_df['size_usd'] / merged_df['execution_price']\n",
+        "merged_df['risk_score'] = merged_df['implied_leverage'] * merged_df['size_usd']"
+      ],
+      "metadata": {
+        "id": "NCitBGGztWOj"
+      },
+      "execution_count": 29,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "source": [
+        "Step 5: Advanced Analysis"
+      ],
+      "metadata": {
+        "id": "UT_Fd-G7t8os"
+      }
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "print(merged_df.columns)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "zXtnIe1yuQ4x",
+        "outputId": "9bf8fca9-fb00-4ec1-dd38-31e6e61c6943"
+      },
+      "execution_count": 31,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Index(['account', 'coin', 'execution_price', 'size_tokens', 'size_usd', 'side',\n",
+            "       'timestamp_ist', 'start_position', 'direction', 'closed_pnl',\n",
+            "       'transaction_hash', 'order_id', 'crossed', 'fee', 'trade_id',\n",
+            "       'timestamp_x', 'trade_date', 'timestamp_y', 'value', 'classification',\n",
+            "       'date', 'profit_flag', 'implied_leverage', 'risk_score'],\n",
+            "      dtype='object')\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "sentiment_analysis = (\n",
+        "    merged_df\n",
+        "    .groupby('classification')\n",
+        "    .agg(\n",
+        "        total_trades=('trade_id', 'count'),\n",
+        "        total_pnl=('closed_pnl', 'sum'),\n",
+        "        avg_pnl=('closed_pnl', 'mean'),\n",
+        "        win_rate=('profit_flag', 'mean'),\n",
+        "        avg_risk=('risk_score', 'mean')\n",
+        "    )\n",
+        "    .reset_index()\n",
+        ")\n",
+        "\n",
+        "print(\"\\nSentiment Wise Performance Summary:\\n\")\n",
+        "print(sentiment_analysis)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "_LayBVf-uaKD",
+        "outputId": "b57a4a8a-266a-463e-bc60-041ee97aafec"
+      },
+      "execution_count": 32,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "\n",
+            "Sentiment Wise Performance Summary:\n",
+            "\n",
+            "Empty DataFrame\n",
+            "Columns: [classification, total_trades, total_pnl, avg_pnl, win_rate, avg_risk]\n",
+            "Index: []\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "total_trades=('closed_pnl', 'count')"
+      ],
+      "metadata": {
+        "id": "VV8Hx_PwudcP"
+      },
+      "execution_count": 33,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "source": [
+        "Step 6: Visualization"
+      ],
+      "metadata": {
+        "id": "nAKul38kuzRL"
+      }
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "print(merged_df.columns)\n",
+        "print(sentiment_analysis.columns)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "KgVjxZcqyff4",
+        "outputId": "4b9d98fb-f90a-4bcc-8ea9-ad2f1ea7f08e"
+      },
+      "execution_count": 42,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Index(['account', 'coin', 'execution_price', 'size_tokens', 'size_usd', 'side',\n",
+            "       'timestamp_ist', 'start_position', 'direction', 'closed_pnl',\n",
+            "       'transaction_hash', 'order_id', 'crossed', 'fee', 'trade_id',\n",
+            "       'timestamp_x', 'trade_date', 'timestamp_y', 'value', 'classification',\n",
+            "       'date', 'profit_flag', 'implied_leverage', 'risk_score'],\n",
+            "      dtype='object')\n",
+            "Index(['classification', 'total_trades', 'total_pnl', 'avg_pnl', 'win_rate',\n",
+            "       'avg_risk'],\n",
+            "      dtype='object')\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# Convert numeric columns\n",
+        "merged_df['closed_pnl'] = pd.to_numeric(\n",
+        "    merged_df['closed_pnl'], errors='coerce'\n",
+        ")\n",
+        "\n",
+        "merged_df['implied_leverage'] = pd.to_numeric(\n",
+        "    merged_df['implied_leverage'], errors='coerce'\n",
+        ")\n",
+        "\n",
+        "# Create filtered dataframe (THIS WAS MISSING AT RUNTIME)\n",
+        "merged_df_filtered = merged_df.dropna(\n",
+        "    subset=['closed_pnl', 'classification', 'implied_leverage']\n",
+        ")\n",
+        "\n",
+        "print(\"Rows after filtering:\", merged_df_filtered.shape[0])"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "hRu93D8ey_1g",
+        "outputId": "ee5e269e-f0af-44e5-8ec0-f1a73af87c4e"
+      },
+      "execution_count": 47,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Rows after filtering: 0\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "sentiment_analysis = (\n",
+        "    merged_df_filtered\n",
+        "    .groupby('classification')\n",
+        "    .agg(\n",
+        "        total_trades=('transaction_hash', 'count'),\n",
+        "        total_pnl=('closed_pnl', 'sum'),\n",
+        "        avg_pnl=('closed_pnl', 'mean'),\n",
+        "        avg_leverage=('implied_leverage', 'mean'),\n",
+        "        win_rate=('profit_flag', 'mean'),\n",
+        "        avg_risk=('risk_score', 'mean')\n",
+        "    )\n",
+        "    .reset_index()\n",
+        ")\n",
+        "\n",
+        "print(sentiment_analysis)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "LNN0BEmgzzxB",
+        "outputId": "f964e44b-7d59-4fb9-b642-1248d8d893ef"
+      },
+      "execution_count": 51,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Empty DataFrame\n",
+            "Columns: [classification, total_trades, total_pnl, avg_pnl, avg_leverage, win_rate, avg_risk]\n",
+            "Index: []\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "print(\"Total rows:\", merged_df_filtered.shape[0])\n",
+        "\n",
+        "print(\"\\nRecords per sentiment:\")\n",
+        "print(merged_df_filtered['classification'].value_counts())\n",
+        "\n",
+        "print(\"\\nPnL summary:\")\n",
+        "print(merged_df_filtered['closed_pnl'].describe())"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "GT_SiJEnzfWW",
+        "outputId": "6e6b64dd-c693-4355-987d-702199c05397"
+      },
+      "execution_count": 52,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Total rows: 0\n",
+            "\n",
+            "Records per sentiment:\n",
+            "Series([], Name: count, dtype: int64)\n",
+            "\n",
+            "PnL summary:\n",
+            "count    0.0\n",
+            "mean     NaN\n",
+            "std      NaN\n",
+            "min      NaN\n",
+            "25%      NaN\n",
+            "50%      NaN\n",
+            "75%      NaN\n",
+            "max      NaN\n",
+            "Name: closed_pnl, dtype: float64\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "merged_df_filtered = merged_df[\n",
+        "    merged_df['closed_pnl'].notna() &\n",
+        "    merged_df['classification'].notna()\n",
+        "].copy()"
+      ],
+      "metadata": {
+        "id": "JVOPYG9c0Xbh"
+      },
+      "execution_count": 53,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "merged_df_filtered['closed_pnl'] = pd.to_numeric(\n",
+        "    merged_df_filtered['closed_pnl'], errors='coerce'\n",
+        ")"
+      ],
+      "metadata": {
+        "id": "z9D_JxQW0Z79"
+      },
+      "execution_count": 54,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "merged_df_filtered['sentiment_group'] = merged_df_filtered['classification'].replace({\n",
+        "    'extreme fear': 'fear',\n",
+        "    'fear': 'fear',\n",
+        "    'neutral': 'neutral',\n",
+        "    'greed': 'greed',\n",
+        "    'extreme greed': 'greed'\n",
+        "})"
+      ],
+      "metadata": {
+        "id": "fxNvmtY10cTH"
+      },
+      "execution_count": 55,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "merged_df['closed_pnl'] = pd.to_numeric(\n",
+        "    merged_df['closed_pnl'], errors='coerce'\n",
+        ")\n",
+        "\n",
+        "merged_df_filtered = merged_df.dropna(\n",
+        "    subset=['closed_pnl', 'classification']\n",
+        ")"
+      ],
+      "metadata": {
+        "id": "rOILEfbI1HD2"
+      },
+      "execution_count": 59,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "merged_df_filtered['classification'].value_counts()"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 115
+        },
+        "id": "5IxyjUoT1QM2",
+        "outputId": "be1b5549-c05f-4b75-eba5-954c8687c05a"
+      },
+      "execution_count": 60,
+      "outputs": [
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "Series([], Name: count, dtype: int64)"
+            ],
+            "text/html": [
+              "<div>\n",
+              "<style scoped>\n",
+              "    .dataframe tbody tr th:only-of-type {\n",
+              "        vertical-align: middle;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe tbody tr th {\n",
+              "        vertical-align: top;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe thead th {\n",
+              "        text-align: right;\n",
+              "    }\n",
+              "</style>\n",
+              "<table border=\"1\" class=\"dataframe\">\n",
+              "  <thead>\n",
+              "    <tr style=\"text-align: right;\">\n",
+              "      <th></th>\n",
+              "      <th>count</th>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>classification</th>\n",
+              "      <th></th>\n",
+              "    </tr>\n",
+              "  </thead>\n",
+              "  <tbody>\n",
+              "  </tbody>\n",
+              "</table>\n",
+              "</div><br><label><b>dtype:</b> int64</label>"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 60
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "for i, sentiment in enumerate(merged_df_filtered['sentiment_group'].unique(), start=1):\n",
+        "    y = merged_df_filtered[\n",
+        "        merged_df_filtered['sentiment_group'] == sentiment\n",
+        "    ]['closed_pnl']\n",
+        "    x = [i] * len(y)\n",
+        "    plt.scatter(x, y, alpha=0.3)\n",
+        "\n",
+        "plt.show()"
+      ],
+      "metadata": {
+        "id": "Han8p-nq0kes"
+      },
+      "execution_count": 57,
+      "outputs": []
+    }
+  ]
+}
